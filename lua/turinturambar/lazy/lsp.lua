@@ -1,11 +1,8 @@
---- Uncomment the two plugins below if you want to manage the language servers from neovim
 return {
-    'VonHeikemen/lsp-zero.nvim',
-    branch = 'v3.x',
+    'neovim/nvim-lspconfig',
     dependencies = {
         {'williamboman/mason.nvim'},
         {'williamboman/mason-lspconfig.nvim'},
-        {'neovim/nvim-lspconfig'},
         {'hrsh7th/cmp-nvim-lsp'},
         {'hrsh7th/nvim-cmp'},
         {'hrsh7th/cmp-nvim-lua'},
@@ -19,103 +16,111 @@ return {
         {'PaterJason/cmp-conjure'},
         {'L3MON4D3/LuaSnip'},
         {'mfussenegger/nvim-dap'},
+        {'mfussenegger/nvim-dap-python'},
     },
     config = function()
         ---
         -- LSP setup
         ---
-        local lsp_zero = require('lsp-zero')
-        
---        vim.g["conjure#filetypes"] = {'clojure'}
- --       vim.g["conjure#filetype_suffixes#rust"] = 'false'
 
-        lsp_zero.on_attach(function(client, bufnr)
-            -- see :help lsp-zero-keybindings
-            -- to learn the available actions
-            lsp_zero.default_keymaps({buffer = bufnr})
-        end)
+        local capabilities = require('cmp_nvim_lsp').default_capabilities()
 
-        --- if you want to know more about mason.nvim
-        --- read this: https://github.com/VonHeikemen/lsp-zero.nvim/blob/v3.x/doc/md/guides/integrate-with-mason-nvim.md
+        vim.lsp.config('*', {
+            capabilities = capabilities,
+        })
+
+        vim.api.nvim_create_autocmd('LspAttach', {
+            callback = function(event)
+                local opts = { buffer = event.buf }
+
+                vim.keymap.set('n', 'K', vim.lsp.buf.hover, opts)
+                vim.keymap.set('n', 'gd', vim.lsp.buf.definition, opts)
+                vim.keymap.set('n', 'gD', vim.lsp.buf.declaration, opts)
+                vim.keymap.set('n', 'gi', vim.lsp.buf.implementation, opts)
+                vim.keymap.set('n', 'go', vim.lsp.buf.type_definition, opts)
+                vim.keymap.set('n', 'gr', vim.lsp.buf.references, opts)
+                vim.keymap.set('n', 'gs', vim.lsp.buf.signature_help, opts)
+                vim.keymap.set('n', '<F2>', vim.lsp.buf.rename, opts)
+                vim.keymap.set({'n', 'x'}, '<F3>', function()
+                    vim.lsp.buf.format({ async = true })
+                end, opts)
+                vim.keymap.set('n', '<F4>', vim.lsp.buf.code_action, opts)
+            end,
+        })
+
+        vim.lsp.config('lua_ls', {
+            settings = {
+                Lua = {
+                    diagnostics = {
+                        globals = { 'vim' },
+                    },
+                    workspace = {
+                        library = vim.api.nvim_get_runtime_file('', true),
+                    },
+                },
+            },
+        })
+
+        vim.lsp.config('basedpyright', {
+            settings = {
+                basedpyright = {
+                    typeCheckingMode = 'standard',
+                },
+            },
+        })
+
+        vim.lsp.config('pylsp', {
+            settings = {
+                pylsp = {
+                    plugins = {
+                        black = { enabled = true },
+                        autopep8 = { enabled = false },
+                        yapf = { enabled = false },
+                        pylint = { enabled = true, executable = 'pylint' },
+                        ruff = { enabled = false },
+                        pyflakes = { enabled = false },
+                        pycodestyle = { enabled = false },
+                        pylsp_mypy = {
+                            enabled = true,
+                            report_progress = true,
+                            live_mode = false,
+                        },
+                        jedi_completion = { fuzzy = true },
+                        foo = { fuzzy = true },
+                        rope = { enabled = true },
+                        isort = { enabled = true },
+                    },
+                },
+            },
+            flags = {
+                debounce_text_changes = 200,
+            },
+        })
+
+        vim.lsp.config('purescriptls', {
+            settings = {
+                purescript = {
+                    formatter = 'purs-tidy',
+                },
+            },
+        })
+
         require('mason').setup({})
         require('mason-lspconfig').setup({
-            handlers = {
-                -- this first function is the "default handler"
-                -- it applies to every language server without a "custom handler"
-                function(server_name)
-                    require('lspconfig')[server_name].setup({})
-                end,
-
-                -- this is the "custom handler" for `lua_ls`
-                lua_ls = function()
-                    -- (Optional) configure lua language server
-                    local lua_opts = lsp_zero.nvim_lua_ls()
-                    require('lspconfig').lua_ls.setup(lua_opts)
-                end,
-
-                basedpyright = function()
-                    require('lspconfig').basedpyright.setup {
-                        -- capabilities = capabilities,
-                        settings = {
-                            basedpyright = {
-                                typeCheckingMode = "standard",
-                            },
-                        },
-                    }
-                end,
-                pylsp = function()
-                    require('lspconfig').pylsp.setup {
-                        settings = {
-                            pylsp = {
-                                plugins = {
-                                    -- formatter options
-                                    black = { enabled = true },
-                                    autopep8 = { enabled = false },
-                                    yapf = { enabled = false },
-                                    -- linter options
-                                    pylint = { enabled = true, executable = "pylint" },
-                                    ruff = { enabled = false },
-                                    pyflakes = { enabled = false },
-                                    pycodestyle = { enabled = false },
-                                    -- type checker
-                                    pylsp_mypy = {
-                                        enabled = true,
-                                        -- overrides = { "--python-executable", py_path, true },
-                                        report_progress = true,
-                                        live_mode = false
-                                    },
-                                    -- auto-completion options
-                                    jedi_completion = { fuzzy = true },
-                                    foo = { fuzzy = true },
-                                    rope = { enabled = true },
-                                    -- import sorting
-                                    isort = { enabled = true },
-                                },
-                            },
-                        },
-                        flags = {
-                            debounce_text_changes = 200,
-                        },
-                    }
-                end,
-                purescriptls = function()
-                    require('lspconfig').purescriptls.setup {
-                        settings = {
-                            purescript = {
-                                formatter = "purs-tidy",
-                            },
-                        }
-                    }
-                end
-                
-            }
+            automatic_enable = {
+                exclude = {
+                    'jdtls',
+                    'rust_analyzer',
+                },
+            },
         })
+
+        require('dap-python').setup('uv')
 
         ---
         -- Autocompletion config
         ---
         local cmp = require('cmp')
-        local cmp_action = lsp_zero.cmp_action()
 
         cmp.setup({
             preselect = 'item',
@@ -130,8 +135,20 @@ return {
                 ['<C-Space>'] = cmp.mapping.complete(),
 
                 -- Navigate between snippet placeholder
-                ['<C-f>'] = cmp_action.luasnip_jump_forward(),
-                ['<C-b>'] = cmp_action.luasnip_jump_backward(),
+                ['<C-f>'] = cmp.mapping(function(fallback)
+                    if require('luasnip').jumpable(1) then
+                        require('luasnip').jump(1)
+                    else
+                        fallback()
+                    end
+                end, { 'i', 's' }),
+                ['<C-b>'] = cmp.mapping(function(fallback)
+                    if require('luasnip').jumpable(-1) then
+                        require('luasnip').jump(-1)
+                    else
+                        fallback()
+                    end
+                end, { 'i', 's' }),
 
                 -- Scroll up and down in the completion documentation
                 ['<C-u>'] = cmp.mapping.scroll_docs(-4),
@@ -148,9 +165,9 @@ return {
                 { name = 'nvim_lsp_signature_help'},            -- display function signatures with current parameter emphasized
                 { name = 'nvim_lua', keyword_length = 2},       -- complete neovim's Lua runtime API such vim.lsp.*
                 { name = 'buffer', keyword_length = 2 },        -- source current buffer
-                { name = 'vsnip', keyword_length = 2 },         -- nvim-cmp source for vim-vsnip 
+                { name = 'vsnip', keyword_length = 2 },         -- nvim-cmp source for vim-vsnip
                 { name = 'conjure' },
-                { name = 'calc' },                               -- source for math calculation
+                { name = 'calc' },                              -- source for math calculation
             },
             window = {
                 completion = cmp.config.window.bordered(),
@@ -171,9 +188,5 @@ return {
                 end,
             },
         })
-
-
-
-
     end
 }
