@@ -12,8 +12,7 @@ return {
         {'hrsh7th/cmp-calc'},
         {'hrsh7th/cmp-buffer'},
         {'hrsh7th/vim-vsnip'},
-        {'glepnir/lspsaga.nvim'},
-        {'PaterJason/cmp-conjure'},
+        {'nvimdev/lspsaga.nvim'},
         {'L3MON4D3/LuaSnip'},
         {'mfussenegger/nvim-dap'},
         {'mfussenegger/nvim-dap-python'},
@@ -31,20 +30,22 @@ return {
 
         vim.api.nvim_create_autocmd('LspAttach', {
             callback = function(event)
-                local opts = { buffer = event.buf }
+                local function opts(desc)
+                    return { buffer = event.buf, desc = desc }
+                end
 
-                vim.keymap.set('n', 'K', vim.lsp.buf.hover, opts)
-                vim.keymap.set('n', 'gd', vim.lsp.buf.definition, opts)
-                vim.keymap.set('n', 'gD', vim.lsp.buf.declaration, opts)
-                vim.keymap.set('n', 'gi', vim.lsp.buf.implementation, opts)
-                vim.keymap.set('n', 'go', vim.lsp.buf.type_definition, opts)
-                vim.keymap.set('n', 'gr', vim.lsp.buf.references, opts)
-                vim.keymap.set('n', 'gs', vim.lsp.buf.signature_help, opts)
-                vim.keymap.set('n', '<F2>', vim.lsp.buf.rename, opts)
+                vim.keymap.set('n', 'K', vim.lsp.buf.hover, opts('LSP hover'))
+                vim.keymap.set('n', 'gd', vim.lsp.buf.definition, opts('Go to definition'))
+                vim.keymap.set('n', 'gD', vim.lsp.buf.declaration, opts('Go to declaration'))
+                vim.keymap.set('n', 'gi', vim.lsp.buf.implementation, opts('Go to implementation'))
+                vim.keymap.set('n', 'go', vim.lsp.buf.type_definition, opts('Go to type definition'))
+                vim.keymap.set('n', 'gr', vim.lsp.buf.references, opts('Find references'))
+                vim.keymap.set('n', 'gs', vim.lsp.buf.signature_help, opts('Signature help'))
+                vim.keymap.set('n', '<F2>', vim.lsp.buf.rename, opts('Rename symbol'))
                 vim.keymap.set({'n', 'x'}, '<F3>', function()
                     vim.lsp.buf.format({ async = true })
-                end, opts)
-                vim.keymap.set('n', '<F4>', vim.lsp.buf.code_action, opts)
+                end, opts('Format buffer'))
+                vim.keymap.set('n', '<F4>', vim.lsp.buf.code_action, opts('Code action'))
             end,
         })
 
@@ -166,7 +167,6 @@ return {
                 { name = 'nvim_lua', keyword_length = 2},       -- complete neovim's Lua runtime API such vim.lsp.*
                 { name = 'buffer', keyword_length = 2 },        -- source current buffer
                 { name = 'vsnip', keyword_length = 2 },         -- nvim-cmp source for vim-vsnip
-                { name = 'conjure' },
                 { name = 'calc' },                              -- source for math calculation
             },
             window = {

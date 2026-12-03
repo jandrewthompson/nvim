@@ -1,3 +1,3 @@
 return {
-    {"purescript-contrib/purescript-vim"},
+    "purescript-contrib/purescript-vim",
 }
